@@ -949,8 +949,112 @@ async function cmdTest() {
   }
 }
 
+function buildRuntimeManifest(config, version) {
+  return {
+    type: config.type,
+    id: config.id,
+    name: config.name,
+    description: config.description,
+    version,
+    package: {
+      windowsExecutable: config.executable,
+      icon: config.icon,
+    },
+    commands: config.commands || [],
+  }
+}
+
+async function cmdPackage() {
+  const worktree = requireEnv('EUCLI_CF_WORKTREE')
+  const buildDir = requireEnv('EUCLI_CF_BUILD_DIR')
+  const depsDir = requireEnv('EUCLI_CF_DEPS_DIR')
+  const depsStore = requireEnv('EUCLI_CF_DEPS_STORE')
+
+  for (const dir of [
+    depsDir,
+    path.join(depsStore, 'npm'),
+    path.join(depsStore, 'nm-cache'),
+    path.join(depsStore, 'go', 'pkg', 'mod'),
+    path.join(depsStore, 'go', 'build-cache'),
+    path.join(depsStore, 'cargo'),
+  ]) {
+    await fsp.mkdir(dir, { recursive: true })
+  }
+  await ensureNodeModulesCached(worktree, depsStore, depsDir, toolchainEnv(depsStore))
+
+  // 真实 Release 编译独立成区，与 verify/fastVerify 的快速档位彻底隔离
+  const releaseCargoTargetDir = path.join(buildDir, 'release-cargo-target')
+  const releaseStageDir = path.join(buildDir, 'release-stage')
+  const releasePackageDir = path.join(releaseStageDir, 'package')
+  const releaseOutDir = path.join(buildDir, 'release-out')
+  const releaseEnv = toolchainEnv(depsStore, releaseCargoTargetDir, { fastVerify: false })
+  const lineSnap = snapshotLineEndingFiles(worktree)
+
+  try {
+    await spawnCmd('npm', ['run', 'build:ui'], { cwd: worktree, env: releaseEnv })
+    await spawnCmd('cargo', ['build', '--release', '--manifest-path', path.join('src-tauri', 'Cargo.toml')], {
+      cwd: worktree,
+      env: releaseEnv,
+    })
+
+    const { loadAppConfig, loadV5AppVersion } = await import('../../scripts/lib/v5-app-packaging.mjs')
+    const { validateV5AppWindowsExecutableMetadata } = await import('../../scripts/lib/v5-app-artifact-validation.mjs')
+    const { packZipDirectory } = await import('../../.fast-window-dev-protocol/fast-window-dev-tool.mjs')
+
+    const config = await loadAppConfig()
+    const version = await loadV5AppVersion(config)
+
+    await fsp.rm(releasePackageDir, { recursive: true, force: true })
+    await fsp.mkdir(releasePackageDir, { recursive: true })
+    await fsp.rm(releaseOutDir, { recursive: true, force: true })
+    await fsp.mkdir(releaseOutDir, { recursive: true })
+
+    for (const fileMap of config.profiles.release.files) {
+      const src = resolveMappedSource(worktree, releaseCargoTargetDir, fileMap.from)
+      await copyEntry(src, path.join(releasePackageDir, fileMap.to))
+    }
+
+    await fsp.writeFile(
+      path.join(releasePackageDir, 'fw-app.json'),
+      JSON.stringify(buildRuntimeManifest(config, version), null, 2) + '\n',
+      'utf8',
+    )
+    await validateV5AppWindowsExecutableMetadata(config, 'release', path.join(releasePackageDir, config.executable))
+
+    const zipName = `${config.id}-${version}-windows.zip`
+    const zipPath = path.join(releaseOutDir, zipName)
+    await fsp.rm(zipPath, { force: true })
+    packZipDirectory(releasePackageDir, zipPath)
+
+    return {
+      appId: config.id,
+      version,
+      zipName,
+      zipPath,
+      sha256: sha256File(zipPath),
+      sizeBytes: fs.statSync(zipPath).size,
+      stageDir: releaseStageDir,
+    }
+  } finally {
+    await cleanupWorktreeIntermediates(worktree)
+    restoreIdenticalLineEndings(lineSnap)
+  }
+}
+
 async function main() {
   const sub = process.argv[2]
+  if (sub === 'package') {
+    let payload
+    try {
+      payload = await cmdPackage()
+    } catch (error) {
+      process.stderr.write(`[cf-adapter] package 失败: ${error?.message || error}\n`)
+      process.exitCode = 1
+      return
+    }
+    emit(payload, 0)
+    return
+  }
   switch (sub) {
     case 'deps':
       await cmdDeps()
