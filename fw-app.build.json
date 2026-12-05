@@ -16,7 +16,7 @@
           "to": "webview.exe"
         },
         {
-          "from": "src-tauri/target/release/webview-backend.exe",
+          "from": "src-tauri/binaries/webview-backend-x86_64-pc-windows-msvc.exe",
           "to": "webview-backend.exe"
         },
         {
@@ -39,7 +39,7 @@
           "to": "webview.exe"
         },
         {
-          "from": "src-tauri/target/debug/webview-backend.exe",
+          "from": "src-tauri/binaries/webview-backend-x86_64-pc-windows-msvc.exe",
           "to": "webview-backend.exe"
         },
         {
