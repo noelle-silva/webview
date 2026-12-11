@@ -27,5 +27,5 @@ pnpm run test:ui
 pnpm test
 ```
 
-<!-- edm-dep: package.json @ c154fb655c91 -->
+<!-- edm-dep: package.json @ 1cbc67543402 -->
 <!-- edm-dep: fw-app.json @ 9cf09f299151 -->

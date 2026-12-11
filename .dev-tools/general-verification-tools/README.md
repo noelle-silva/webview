@@ -11,6 +11,8 @@
 | [`verify-static-lint`](verify-static-lint/README.md) | `node .dev-tools/general-verification-tools/verify-static-lint/run.mjs` | 三语言统一静态检查：`tsc --noEmit`、`eslint .`、Go `golangci-lint`、Rust `cargo clippy -- -D warnings`；`--rust-test` 复用同一零污染保护执行 Rust 单测 |
 | [`verify-secret-scan`](verify-secret-scan/README.md) | `node .dev-tools/general-verification-tools/verify-secret-scan/run.mjs` | 静态密钥扫描：以仓根 `.gitleaks.toml`（继承上游默认规则集）扫描工作树、暂存区与全量历史，命中内容强制脱敏 |
 | [`verify-ui-light`](verify-ui-light/README.md) | `node .dev-tools/general-verification-tools/verify-ui-light/run.mjs` | 轻量快检档：eucli-inst 托管 Go 侧车与 Vite 开发服务器，无头 `playwright-cli` 完成核心交互、持久化回环、异常计数与截图报告 |
+| [`verify-ui-property`](verify-ui-property/README.md) | `node .dev-tools/general-verification-tools/verify-ui-property/run.mjs` | 界面级随机属性探索：复用轻量档清单，以确定性 Mulberry32 伪随机序列驱动无头 `playwright-cli` 连续多步随机交互，逐步校验硬不变量并留证复现种子、动作轨迹与故障截图 |
+| [`domainInvariants.property.test.ts`](../../src/collections/domainInvariants.property.test.ts) | `pnpm run test:property` | 代码级属性测试：固定种子 `fast-check` 对域纯函数验证幂等性、置换不变性、闭合范围与无异常崩溃；`PROPERTY_SEED` 可覆盖种子复现 |
 | [`verify-desktop-silent`](verify-desktop-silent/README.md) | `node .dev-tools/general-verification-tools/verify-desktop-silent/run.mjs` | 完整静默实机档：eucli-inst 托管真实 Tauri 客户端，核验隐藏窗口、WebView2 隔离目录、真机 CDP 运行时、进程树清零与端口关闭 |
 
 ## `eucli-run` 封装入口
@@ -20,7 +22,9 @@
 | 封装 | 串行动作 | 用途 |
 | --- | --- | --- |
 | `verify-static` | `atom-static-lint` → `atom-secret-scan` → `atom-version-check` | 静态检查、密钥扫描与版本一致性 |
-| `verify-unit` | `atom-test-build` → `atom-test-unit` → `atom-test-ui-scripts` → `atom-test-go` → `atom-test-rust` → `atom-test-secret-scan` | 构建期测试、Vitest 单测、界面脚本单测、Go 单测、Rust 单测与密钥扫描原子单测 |
+| `verify-unit` | `atom-test-build` → `atom-test-unit` → `atom-test-ui-scripts` → `atom-test-go` → `atom-test-rust` → `atom-test-property` → `atom-test-secret-scan` | 构建期测试、Vitest 单测、界面脚本单测、Go 单测、Rust 单测、属性测试与密钥扫描原子单测 |
+| `verify-ui-fast` | `atom-ui-light` → `atom-ui-property` | 界面快速回归：轻量快检档 + 随机属性探索 |
+| `verify-fast` | `verify-static` → `atom-test-property` → `atom-ui-light` | 提交前快检：静态检查、属性测试与轻量快检档 |
 
 密钥扫描相关动作：
 
@@ -31,9 +35,15 @@
 
 - `atom-test-ui-scripts`：保留原有的 `pnpm run test:ui` 脚本，纳入 `verify-unit` 一并执行。
 
+属性测试相关动作：
+
+- `atom-test-property`：执行 `pnpm run test:property`，以固定种子 `20261210` 与 100 次运行驱动 `fast-check`；`PROPERTY_SEED` 可覆盖种子复现，非法值立即失败；
+- `atom-ui-property`：执行界面级随机属性探索原子，支持 `--seed` 与 `--steps`，默认 24 步；失败时输出最小复现种子、完整动作轨迹与故障截图。
+
 界面验收相关动作（需先提交工作树，满足清单的 `git_clean` 保护）：
 
 - `atom-ui-light`：经 `launch/eucli-inst.toml` 托管执行轻量快检档；
+- `atom-ui-property`：经同一 `launch/eucli-inst.toml` 托管执行随机属性探索；
 - `atom-desktop-silent`：经 `launch/eucli-inst-desktop.toml` 托管执行完整静默实机档。
 
 在仓库根运行封装：
@@ -41,8 +51,10 @@
 ```text
 eucli-run run webview verify-static
 eucli-run run webview verify-unit
+eucli-run run webview verify-ui-fast
+eucli-run run webview verify-fast
 ```
 
 封装统一使用 `ProcessStartInfo('cmd.exe')` `/d /c` 的无插值命令形态：只按动作名从 `eucli-run.json` 取值，不做 PowerShell 变量插值，失败立即透传退出码。因此任意封装都可以安全地嵌套引用其他封装；也可在仓库根直接以 `pwsh` 执行同名动作命令完成同样演练。
 
-<!-- edm-dep: eucli-run.json @ 826018e3f5e4 -->
+<!-- edm-dep: eucli-run.json @ 1cbc67543402 -->
