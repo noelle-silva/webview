@@ -24,10 +24,9 @@ import { useToast } from './toast'
 import { useIdentityRegistry } from './useIdentityRegistry'
 import { createCollectionsClient } from './collectionsClient'
 import { iconAppearanceCandidateFromWebIcon, importedIconCandidateId, upsertIconCandidate, upsertIconCandidates } from './iconAppearanceModel'
-import { ScrollArea } from './shared/scroll-area'
 import { resolveContainerDropSurface } from './containerDropResolution'
 import type { ContainerExtractDragState } from './containerExtractDragState'
-import { applyContainerItemDesktopExtractionView, extractedItemIdForContainerView, isContainerSoftClosedForExtractDrag, resolveContainerExtractDragMode, resolveContainerExtractNextDragMode } from './containerExtractDragState'
+import { applyContainerItemDesktopExtractionView, extractedItemIdForContainerView, isContainerSoftClosedForExtractDrag, resolveContainerExtractNextDragMode } from './containerExtractDragState'
 import type { DesktopDragState } from './desktopDragState'
 import { isContainerDropTargetActive, resolveDesktopDragMode, resolveDesktopDropIntent } from './desktopDragState'
 import { createDesktopWallpaperPreset, upsertDesktopWallpaperPresetView } from './desktopWallpaperPresets'
@@ -845,7 +844,7 @@ export const CollectionsPage = React.forwardRef<CollectionsPageHandle, object>(f
     }
   }
 
-  function handleContainerItemDragEnd(event: ContainerItemDragEventLike, patches: ContainerGridPlacement[]) {
+  function handleContainerItemDragEnd(event: ContainerItemDragEventLike) {
     const drag = containerExtractDragRef.current
     if (!drag || !containerView || drag.item.id !== event.item.id) {
       setContainerExtractDragState(null)

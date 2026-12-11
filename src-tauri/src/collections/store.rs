@@ -140,8 +140,10 @@ mod tests {
     fn rejects_newer_data_version() {
         let dir = temp_dir("newer");
         let path = collections_file(&dir);
-        let mut doc = CollectionsDoc::default();
-        doc.data_version = DATA_VERSION + 1;
+        let doc = CollectionsDoc {
+            data_version: DATA_VERSION + 1,
+            ..Default::default()
+        };
         let payload = serde_json::to_string_pretty(&doc).expect("serialize");
         std::fs::write(&path, payload).expect("write");
         assert!(ensure_doc(&dir).is_err());

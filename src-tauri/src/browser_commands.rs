@@ -177,7 +177,7 @@ fn resolve_new_page_bounds(
         .last_bounds
         .lock()
         .ok()
-        .and_then(|g| g.clone())
+        .and_then(|g| *g)
         .map(|(_, size)| size)
         .unwrap_or(tauri::PhysicalSize::new(
             DEFAULT_STACK_WIDTH,
@@ -429,7 +429,7 @@ pub(crate) fn set_webview_settings(
     for page in browser_stack::pages_payload(&app).pages {
         let rate = webview_settings::clamp_video_rate(page.rate, next.video.max_rate);
         if let Some(w) = app.get_webview_window(&page.label) {
-            let _ = w.eval(&video_rate_apply_script(rate));
+            let _ = w.eval(video_rate_apply_script(rate));
         }
         browser_stack::browser_stack_set_page_rate(&app, &page.label, rate);
     }
@@ -482,7 +482,7 @@ pub(crate) fn browser_video_set_rate(app: tauri::AppHandle, rate: f64) -> Result
         return Ok(());
     };
 
-    let _ = w.eval(&video_rate_apply_script(r));
+    let _ = w.eval(video_rate_apply_script(r));
     Ok(())
 }
 

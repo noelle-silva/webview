@@ -368,9 +368,8 @@ fn migrate(source: &Path, target: &Path) -> Result<(), String> {
     if staging.exists() {
         std::fs::remove_dir_all(&staging).map_err(|e| format!("清理暂存目录失败: {e}"))?;
     }
-    copy_dir_recursive(source, &staging).map_err(|error| {
+    copy_dir_recursive(source, &staging).inspect_err(|_| {
         let _ = std::fs::remove_dir_all(&staging);
-        error
     })?;
 
     if target.exists() {

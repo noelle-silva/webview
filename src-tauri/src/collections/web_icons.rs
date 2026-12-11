@@ -143,13 +143,9 @@ fn build_client() -> Result<reqwest::Client, String> {
         .timeout(REQUEST_TIMEOUT)
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
             if attempt.previous().len() >= 5 {
-                attempt.error(std::io::Error::new(
-                    std::io::ErrorKind::Other,
-                    "too many redirects",
-                ))
+                attempt.error(std::io::Error::other("too many redirects"))
             } else if attempt.url().scheme() != "http" && attempt.url().scheme() != "https" {
-                attempt.error(std::io::Error::new(
-                    std::io::ErrorKind::Other,
+                attempt.error(std::io::Error::other(
                     "redirect target must be http or https",
                 ))
             } else {
@@ -448,12 +444,12 @@ fn common_logo_path_refs(page_url: &url::Url, order: usize) -> Vec<WebIconRef> {
     paths
         .iter()
         .enumerate()
-        .filter_map(|(index, path)| {
+        .map(|(index, path)| {
             let mut base = page_url.clone();
             base.set_path(path);
             base.set_query(None);
             base.set_fragment(None);
-            Some(WebIconRef {
+            WebIconRef {
                 url: base.to_string(),
                 label: "站点 Logo".to_string(),
                 source: "site-logo".to_string(),
@@ -461,7 +457,7 @@ fn common_logo_path_refs(page_url: &url::Url, order: usize) -> Vec<WebIconRef> {
                 sizes: String::new(),
                 priority: 64 + index as i64,
                 order: order + index,
-            })
+            }
         })
         .collect()
 }

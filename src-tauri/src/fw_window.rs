@@ -251,13 +251,13 @@ pub(crate) fn apply_control_action(
             Ok(())
         }
         "toggle" => {
-            if crate::browser_stack::browser_stack_preferred(&app) {
+            if crate::browser_stack::browser_stack_preferred(app) {
                 // 浏览会话活跃期间，快捷键只循环操纵浏览栈表面（显示↔隐藏），
                 // 不再横跳回主窗口；会话结束（关闭）后才由主窗口接手快捷键。
-                if crate::browser_stack::browser_stack_is_visible(&app) {
-                    crate::browser_stack::browser_stack_hide(&app);
+                if crate::browser_stack::browser_stack_is_visible(app) {
+                    crate::browser_stack::browser_stack_hide(app);
                 } else {
-                    crate::browser_stack::browser_stack_show(&app);
+                    crate::browser_stack::browser_stack_show(app);
                 }
             } else if window.is_visible().unwrap_or(false) {
                 hide_without_animation(&window, state);

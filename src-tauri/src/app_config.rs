@@ -27,7 +27,7 @@ fn read_json_map_opt(path: &PathBuf) -> Option<Map<String, Value>> {
 
 /// 读取配置 map；不存在或损坏时返回空 map（损坏内容不覆盖，保持快速失败最小化）
 pub(crate) fn read_app_config_map(app: &tauri::AppHandle) -> Map<String, Value> {
-    read_json_map_opt(&app_config_path(app)).unwrap_or_else(Map::new)
+    read_json_map_opt(&app_config_path(app)).unwrap_or_default()
 }
 
 /// 读取-修改-写回配置 map
@@ -39,7 +39,7 @@ pub(crate) fn update_app_config_map<T>(
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("创建配置目录失败: {e}"))?;
     }
-    let mut map = read_json_map_opt(&path).unwrap_or_else(Map::new);
+    let mut map = read_json_map_opt(&path).unwrap_or_default();
     let result = update(&mut map)?;
     let payload = serde_json::to_string_pretty(&Value::Object(map))
         .map_err(|e| format!("序列化应用配置失败: {e}"))?;

@@ -48,7 +48,7 @@ pub(crate) fn install_standalone_tray(
             } = event
             {
                 let app = tray.app_handle();
-                show_wake_surface(&app, &state_for_click);
+                show_wake_surface(app, &state_for_click);
             }
         })
         .build(app)?;
