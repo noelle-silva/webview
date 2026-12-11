@@ -3,18 +3,20 @@ import { invoke } from '@tauri-apps/api/core'
 import { listen } from '@tauri-apps/api/event'
 import { CollectionsPage, type CollectionsPageHandle } from './collections/CollectionsPage'
 import { ToastProvider } from './collections/toast'
+import { isTauriRuntime } from './tauriRuntime'
 
 export default function MainApp() {
   const collectionsRef = React.useRef<CollectionsPageHandle>(null)
   const readyRef = React.useRef(false)
 
   React.useEffect(() => {
-    if (readyRef.current) return
+    if (readyRef.current || !isTauriRuntime()) return
     readyRef.current = true
     void invoke('app_ready').catch(() => {})
   }, [])
 
   React.useEffect(() => {
+    if (!isTauriRuntime()) return
     const deliver = (command: string | null | undefined) => {
       const trimmed = String(command || '').trim()
       if (trimmed) collectionsRef.current?.handleHostCommand(trimmed)

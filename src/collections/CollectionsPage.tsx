@@ -22,7 +22,8 @@ import { SettingsDialog } from './SettingsDialog'
 import { StatusNotice } from './StatusNotice'
 import { useToast } from './toast'
 import { useIdentityRegistry } from './useIdentityRegistry'
-import { createCollectionsClient } from './collectionsClient'
+import { createCollectionsClient, resolveDataDirStatus } from './collectionsClient'
+import { isTauriRuntime } from '../tauriRuntime'
 import { iconAppearanceCandidateFromWebIcon, importedIconCandidateId, upsertIconCandidate, upsertIconCandidates } from './iconAppearanceModel'
 import { resolveContainerDropSurface } from './containerDropResolution'
 import type { ContainerExtractDragState } from './containerExtractDragState'
@@ -144,7 +145,7 @@ export const CollectionsPage = React.forwardRef<CollectionsPageHandle, object>(f
   }, [webIconDiscovery])
 
   const refreshStatus = React.useCallback(async () => {
-    const next = await invoke<DataDirStatus>('data_dir_status').catch(() => null)
+    const next = await resolveDataDirStatus().catch(() => null)
     setStatus(next)
     return next
   }, [])
@@ -171,8 +172,10 @@ export const CollectionsPage = React.forwardRef<CollectionsPageHandle, object>(f
   React.useEffect(() => {
     let cancelled = false
     void (async () => {
-      const nextLaunchInfo = await invoke<FwLaunchInfo>('fw_launch_info').catch(() => DEFAULT_LAUNCH_INFO)
-      if (!cancelled) setLaunchInfo(nextLaunchInfo)
+      if (isTauriRuntime()) {
+        const nextLaunchInfo = await invoke<FwLaunchInfo>('fw_launch_info').catch(() => DEFAULT_LAUNCH_INFO)
+        if (!cancelled) setLaunchInfo(nextLaunchInfo)
+      }
       await connect()
     })()
     return () => { cancelled = true }
@@ -180,6 +183,7 @@ export const CollectionsPage = React.forwardRef<CollectionsPageHandle, object>(f
 
   React.useEffect(() => () => client?.close(), [client])
   React.useEffect(() => {
+    if (!isTauriRuntime()) return
     let unlisten: (() => void) | null = null
     let cancelled = false
     const apply = (payload: BrowserPagesPayload | null | undefined) => {
