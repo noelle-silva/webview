@@ -158,15 +158,17 @@ test('路径项写成空字符串直接报错', () => {
 
 test('示例配置能通过校验，且给出的是仓库外面同级目录的相对路径', () => {
   const example = JSON.parse(fs.readFileSync(path.join(appDir, 'dev', 'dev.example.json'), 'utf8'))
-  const repoName = path.basename(appDir)
+  // 产物命名空间取应用清单里的稳定 id，而不是检出目录名：
+  // 同一分支在 eucli-cf 工作树里的目录名与正式仓库名不同，用目录名会误判。
+  const appId = JSON.parse(fs.readFileSync(path.join(appDir, 'fw-app.json'), 'utf8')).id
   for (const key of ['rustTargetDir', 'packageOutDir', 'packageStageDir']) {
-    assert.equal(example.outputs[key], `../build-output/${repoName}/${{ rustTargetDir: 'rust-target', packageOutDir: 'dist', packageStageDir: 'stage' }[key]}`)
+    assert.equal(example.outputs[key], `../build-output/${appId}/${{ rustTargetDir: 'rust-target', packageOutDir: 'dist', packageStageDir: 'stage' }[key]}`)
   }
   withTempApp(JSON.stringify(example), root => {
     const raw = locationsIn(root)
-    assert.equal(raw.rustTargetDir, path.resolve(root, '..', 'build-output', repoName, 'rust-target'))
-    assert.equal(raw.packageOutDir, path.resolve(root, '..', 'build-output', repoName, 'dist'))
-    assert.equal(raw.packageStageDir, path.resolve(root, '..', 'build-output', repoName, 'stage'))
+    assert.equal(raw.rustTargetDir, path.resolve(root, '..', 'build-output', appId, 'rust-target'))
+    assert.equal(raw.packageOutDir, path.resolve(root, '..', 'build-output', appId, 'dist'))
+    assert.equal(raw.packageStageDir, path.resolve(root, '..', 'build-output', appId, 'stage'))
   })
 })
 
