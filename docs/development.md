@@ -19,13 +19,20 @@ pnpm run apps:version:check  # 校验版本号一致性
 
 ## 自动化验证
 
-```powershell
-go -C backend-go test ./...
-cargo test --manifest-path src-tauri/Cargo.toml
-pnpm exec tsc --noEmit
-pnpm run test:ui
-pnpm test
-```
+在仓库根通过统一的 `eucli-run` 动作入口执行验证：
+
+| 命令 | 用途 |
+| --- | --- |
+| `eucli-run run webview verify-fast` | 快速闭环：静态检查 + 属性单测 + 轻量界面验收 |
+| `eucli-run run webview verify-all` | 整仓全量验收：静态 + 全部单测 + 界面快检 + 测试数据真机 + 桌面静默实机 |
+| `eucli-run run webview testdata-list` | 查看测试数据生成器预设与主题清单 |
+
+底层 `atom-*` 原子与上层 `verify-*` 自由叠层封装的真实契约以 `eucli-run.json` 为准；各原子职责、参数与测试数据生成器的完整用法见：
+
+- [开发工具入口](../.dev-tools/README.md)
+- [长期验证原子](../.dev-tools/general-verification-tools/README.md)
+- [测试数据生成器](../.dev-tools/eucli-testdata/README.md)
 
 <!-- edm-dep: package.json @ 1cbc67543402 -->
 <!-- edm-dep: fw-app.json @ 9cf09f299151 -->
+<!-- edm-dep: eucli-run.json @ e48d4a3c5dbc -->
