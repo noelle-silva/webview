@@ -150,6 +150,12 @@ function creationTargetPasses(workspace: Workspace, target: ItemCreationTarget):
   }
 }
 
+function rotate<T>(values: T[], offset: number): T[] {
+  if (values.length === 0) return []
+  const shift = offset % values.length
+  return [...values.slice(shift), ...values.slice(0, shift)]
+}
+
 // ---------------------------------------------------------------------------
 // 1. 分组归属：计数与过滤结果严格一致
 // ---------------------------------------------------------------------------
@@ -181,6 +187,24 @@ describe('属性·分组归属', () => {
       }
       expect(groupIdForPage(groupId)).toBe(trimmed)
       expect(groupIdForPage(groupIdForPage(groupId))).toBe(groupIdForPage(groupId))
+      return true
+    }))
+  })
+
+  it('项目与收纳夹的排列顺序不影响归属计数与成员判定', () => {
+    assertProperty(fc.property(workspaceArb, fc.string({ maxLength: 6 }), fc.nat(), (workspace, groupId, offset) => {
+      const permuted: Workspace = {
+        ...workspace,
+        items: rotate(workspace.items, offset),
+        containers: rotate(workspace.containers, offset),
+      }
+      expect(groupItemCount(permuted, groupId)).toBe(groupItemCount(workspace, groupId))
+      expect(groupContainerCount(permuted, groupId)).toBe(groupContainerCount(workspace, groupId))
+      const matchedIds = (current: Workspace) => current.items
+        .filter(item => itemMatchesGroup(item, groupId))
+        .map(item => item.id)
+        .sort()
+      expect(matchedIds(permuted)).toEqual(matchedIds(workspace))
       return true
     }))
   })
