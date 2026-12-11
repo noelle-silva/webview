@@ -577,9 +577,9 @@ function generateManagedFixtures(dataDir) {
     ['generate', '--out', dataDir, '--preset', 'showcase', '--json'],
     'showcase 批次生成',
   )
-  assert(preset.ok === true, 'showcase 批次未返回 ok: true')
-  assert(Array.isArray(preset.topics), 'showcase 批次缺少 topics')
-  assert(preset.topics.includes('collections-showcase'), 'showcase 未展开收藏展示主题')
+  assert(preset.payload.ok === true, 'showcase 批次未返回 ok: true')
+  assert(Array.isArray(preset.payload.topics), 'showcase 批次缺少 topics')
+  assert(preset.payload.topics.includes('collections-showcase'), 'showcase 未展开收藏展示主题')
 
   const customSpec = {
     settings: { message: E2E_MARKER },
@@ -609,9 +609,9 @@ function generateManagedFixtures(dataDir) {
     ],
     'custom-inject 追加批次生成',
   )
-  assert(append.ok === true, 'custom-inject 追加批次未返回 ok: true')
-  assert(append.reused === true, 'custom-inject 追加批次未复用已有基底')
-  return { preset, append }
+  assert(append.payload.ok === true, 'custom-inject 追加批次未返回 ok: true')
+  assert(append.payload.reused === true, 'custom-inject 追加批次未复用已有基底')
+  return { preset: preset.payload, append: append.payload }
 }
 
 // 开发收藏桥接的存储文件是 dev-collections-workspace.json；其文档结构与
@@ -908,13 +908,13 @@ async function runLegacyScenario(backendExe, tempRoot) {
     ['generate', '--out', outDir, '--topics', 'corrupt-and-legacy', '--json'],
     'corrupt-and-legacy 生成',
   )
-  assert(generated.ok === true, 'corrupt-and-legacy 生成未返回 ok: true')
+  assert(generated.payload.ok === true, 'corrupt-and-legacy 生成未返回 ok: true')
   for (const variant of ['future-collections', 'corrupt-collections', 'legacy-bookmarks', 'corrupt-settings']) {
     assert(fs.existsSync(path.join(outDir, variant)), `缺少冻结变体目录：${variant}`)
   }
   recordCheck('legacy-generate', {
-    topics: generated.topics,
-    variants: generated.counts?.['corrupt-and-legacy']?.variants,
+    topics: generated.payload.topics,
+    variants: generated.payload.counts?.['corrupt-and-legacy']?.variants,
   })
 
   const futureDir = path.join(outDir, 'future-collections')
