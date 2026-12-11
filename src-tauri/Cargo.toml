@@ -26,3 +26,9 @@ windows = { version = "0.62", features = ["Win32_Foundation", "Win32_Graphics_Gd
 [features]
 default = ["custom-protocol"]
 custom-protocol = ["tauri/custom-protocol"]
+
+[lints.clippy]
+cognitive_complexity = "warn"
+dbg_macro = "warn"
+todo = "warn"
+unimplemented = "warn"

@@ -177,7 +177,7 @@ fn load_asset_source(source_path: &str, data_url: &str) -> Result<AssetSource, S
 
 fn file_source(source_path: &str) -> Result<AssetSource, String> {
     let path = Path::new(source_path);
-    let ext = normalize_ext(&path.extension().and_then(|s| s.to_str()).unwrap_or(""));
+    let ext = normalize_ext(path.extension().and_then(|s| s.to_str()).unwrap_or(""));
     if !is_supported_ext(&ext) {
         return Err("asset must be a png, jpg, jpeg, webp, gif, ico, or svg image".to_string());
     }
@@ -333,7 +333,7 @@ fn validate_svg_content(payload: &[u8]) -> Result<(), String> {
     let doc = roxmltree::Document::parse(text)
         .map_err(|_| "asset content is not a supported image".to_string())?;
     let root = doc.root_element();
-    if root.tag_name().name().to_ascii_lowercase() != "svg" {
+    if !root.tag_name().name().eq_ignore_ascii_case("svg") {
         return Err("asset content is not a supported image".to_string());
     }
     for node in doc.descendants() {

@@ -346,14 +346,14 @@ fn sync_sibling_position(app: &tauri::AppHandle, is_bar: bool) {
     };
     let bar_h = browser_stack_bar_height_px(&bar);
     if is_bar {
-        if let Some(p) = bar.outer_position().ok() {
+        if let Ok(p) = bar.outer_position() {
             let desired = tauri::PhysicalPosition::new(p.x, p.y + bar_h as i32);
             if content.outer_position().ok() != Some(desired) {
                 let _ = content.set_position(desired);
             }
         }
     } else {
-        if let Some(p) = content.outer_position().ok() {
+        if let Ok(p) = content.outer_position() {
             let desired = tauri::PhysicalPosition::new(p.x, p.y - bar_h as i32);
             if bar.outer_position().ok() != Some(desired) {
                 let _ = bar.set_position(desired);
@@ -518,7 +518,7 @@ pub(crate) fn current_stack_bounds(
     }
 
     let state = app.state::<BrowserWindowState>();
-    state.last_bounds.lock().ok().and_then(|g| g.clone())
+    state.last_bounds.lock().ok().and_then(|g| *g)
 }
 
 /// 把窗口形态应用到内容窗口（位置换算为 bar 下方）。
@@ -558,13 +558,13 @@ pub(crate) fn browser_stack_restore_or_center_bar(app: &tauri::AppHandle) {
         return;
     };
     let state = app.state::<BrowserWindowState>();
-    let saved_pos = state.last_position.lock().ok().and_then(|g| g.clone());
+    let saved_pos = state.last_position.lock().ok().and_then(|g| *g);
     if let Some(pos) = saved_pos {
         let size = state
             .last_bounds
             .lock()
             .ok()
-            .and_then(|g| g.clone())
+            .and_then(|g| *g)
             .map(|(_, size)| size)
             .unwrap_or(tauri::PhysicalSize::new(
                 DEFAULT_STACK_WIDTH,
@@ -591,7 +591,7 @@ pub(crate) fn browser_stack_restore_or_center_bar(app: &tauri::AppHandle) {
         .last_bounds
         .lock()
         .ok()
-        .and_then(|g| g.clone())
+        .and_then(|g| *g)
         .map(|(_, size)| size)
         .or_else(|| load_browser_window_bounds_from_config(app).map(|(_, size)| size))
         .unwrap_or(tauri::PhysicalSize::new(
@@ -938,7 +938,7 @@ pub(crate) fn browser_stack_apply_fullscreen(
                             .last_position
                             .lock()
                             .ok()
-                            .and_then(|g| g.clone())
+                            .and_then(|g| *g)
                             .unwrap_or(tauri::PhysicalPosition::new(0, 0)),
                         tauri::PhysicalSize::new(DEFAULT_STACK_WIDTH, DEFAULT_STACK_HEIGHT),
                     )
@@ -963,7 +963,7 @@ pub(crate) fn browser_stack_apply_fullscreen(
         return Ok(());
     }
 
-    let restore = state.restore_bounds.lock().ok().and_then(|g| g.clone());
+    let restore = state.restore_bounds.lock().ok().and_then(|g| *g);
     let (pos, total) = if let Some(v) = restore {
         v
     } else {
@@ -971,7 +971,7 @@ pub(crate) fn browser_stack_apply_fullscreen(
             .last_position
             .lock()
             .ok()
-            .and_then(|g| g.clone())
+            .and_then(|g| *g)
             .unwrap_or(tauri::PhysicalPosition::new(0, 0));
         (
             pos,
@@ -1022,7 +1022,7 @@ pub(crate) fn persist_browser_window_bounds(
     app: &tauri::AppHandle,
     state: &BrowserWindowState,
 ) {
-    let saved = state.last_bounds.lock().ok().and_then(|g| g.clone());
+    let saved = state.last_bounds.lock().ok().and_then(|g| *g);
     let Some((pos, size)) = saved else {
         return;
     };
@@ -1209,11 +1209,11 @@ fn clamp_i32(value: i32, min: i32, max: i32) -> i32 {
 #[derive(Clone, Copy, PartialEq)]
 enum CornerShape {
     /// 顶部圆角、底部平边（贴在内容窗口上方）。
-    TopRounded,
+    Top,
     /// 底部圆角、顶部平边（贴在顶部栏下方）。
-    BottomRounded,
+    Bottom,
     /// 四角圆角（下拉面板展开时）。
-    AllRounded,
+    All,
 }
 
 #[cfg(windows)]
@@ -1253,11 +1253,11 @@ fn apply_rounded_corners_impl(
         }
 
         let round = CreateRoundRectRgn(0, 0, w + 1, h + 1, r * 2, r * 2);
-        if round.0 == std::ptr::null_mut() {
+        if round.0.is_null() {
             return;
         }
 
-        if shape == CornerShape::AllRounded {
+        if shape == CornerShape::All {
             if SetWindowRgn(hwnd, Some(round), true) == 0 {
                 let _ = DeleteObject(round.into());
             }
@@ -1265,17 +1265,17 @@ fn apply_rounded_corners_impl(
         }
 
         // 与圆角相对的平边矩形：顶部圆角时平边贴底，底部圆角时平边贴顶。
-        let flat = if shape == CornerShape::TopRounded {
+        let flat = if shape == CornerShape::Top {
             CreateRectRgn(0, h - r, w + 1, h + 1)
         } else {
             CreateRectRgn(0, 0, w + 1, r + 1)
         };
-        if flat.0 == std::ptr::null_mut() {
+        if flat.0.is_null() {
             let _ = DeleteObject(round.into());
             return;
         }
         let combined = CreateRectRgn(0, 0, 0, 0);
-        if combined.0 == std::ptr::null_mut() {
+        if combined.0.is_null() {
             let _ = DeleteObject(round.into());
             let _ = DeleteObject(flat.into());
             return;
@@ -1297,17 +1297,17 @@ fn apply_rounded_corners_impl(
 
 #[cfg(windows)]
 pub(crate) fn apply_bottom_rounded_corners(window: &tauri::WebviewWindow, radius_dip: f64) {
-    apply_rounded_corners_impl(window, radius_dip, CornerShape::BottomRounded);
+    apply_rounded_corners_impl(window, radius_dip, CornerShape::Bottom);
 }
 
 #[cfg(windows)]
 pub(crate) fn apply_top_rounded_corners(window: &tauri::WebviewWindow, radius_dip: f64) {
-    apply_rounded_corners_impl(window, radius_dip, CornerShape::TopRounded);
+    apply_rounded_corners_impl(window, radius_dip, CornerShape::Top);
 }
 
 #[cfg(windows)]
 pub(crate) fn apply_all_rounded_corners(window: &tauri::WebviewWindow, radius_dip: f64) {
-    apply_rounded_corners_impl(window, radius_dip, CornerShape::AllRounded);
+    apply_rounded_corners_impl(window, radius_dip, CornerShape::All);
 }
 
 #[cfg(not(windows))]

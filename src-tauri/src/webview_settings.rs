@@ -43,18 +43,10 @@ impl Default for WebviewVideoSettings {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct WebviewSettings {
     pub(crate) video: WebviewVideoSettings,
-}
-
-impl Default for WebviewSettings {
-    fn default() -> Self {
-        Self {
-            video: WebviewVideoSettings::default(),
-        }
-    }
 }
 
 pub(crate) fn clamp_video_rate(rate: f64, max_rate: f64) -> f64 {

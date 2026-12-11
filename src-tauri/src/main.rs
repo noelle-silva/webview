@@ -201,10 +201,10 @@ fn main() {
         ])
         .setup(move |app| {
             // 浏览器数据目录必须在任何 WebView 创建之前定稿并完成旧数据搬迁。
-            let browser_data_dir = browser_data::prepare(&app.handle());
+            let browser_data_dir = browser_data::prepare(app.handle());
             let main_data_dir = browser_data_dir.path().map(std::path::Path::to_path_buf);
             app.manage(browser_data_dir);
-            fw_window::create_main_window(&app.handle(), main_data_dir.as_deref())?;
+            fw_window::create_main_window(app.handle(), main_data_dir.as_deref())?;
 
             let window = app
                 .get_webview_window("main")

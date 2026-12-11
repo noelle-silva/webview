@@ -165,21 +165,12 @@ impl Default for DesktopIconLayout {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopState {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wallpaper: Option<DesktopWallpaper>,
     pub icon_layout: DesktopIconLayout,
-}
-
-impl Default for DesktopState {
-    fn default() -> Self {
-        Self {
-            wallpaper: None,
-            icon_layout: DesktopIconLayout::default(),
-        }
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

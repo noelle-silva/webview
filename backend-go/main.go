@@ -130,7 +130,7 @@ func newService() (*service, error) {
 }
 
 func handleConnection(conn *websocket.Conn, svc *service) {
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 	for {
 		var frame requestFrame
 		if err := conn.ReadJSON(&frame); err != nil {
