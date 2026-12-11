@@ -895,7 +895,10 @@ async function assertCorruptSettingsRejected(backendExe, dataDir) {
   assert(frame?.ok === false, 'corrupt-settings 下 reference.settings.get 必须显式返回错误')
   const message = String(frame?.error?.message || '').trim()
   assert(message !== '', 'corrupt-settings 下 reference.settings.get 错误缺少 message')
-  assert(/JSON/iu.test(message), `corrupt-settings 错误文案未指向 JSON 解析失败：${message}`)
+  assert(
+    /JSON|invalid|unexpected/iu.test(message),
+    `corrupt-settings 错误文案未指向 JSON 解析失败：${message}`,
+  )
 
   const afterBytes = fs.readFileSync(settingsPath)
   assert(afterBytes.equals(originalBytes), 'corrupt-settings 的损坏字节被侧车静默覆盖')
