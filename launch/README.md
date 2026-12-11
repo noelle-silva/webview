@@ -26,4 +26,22 @@
 - `pnpm run dev`（vite 配置）与 `pnpm run tauri:dev` 都按 `devServerPort` 对齐前端开发服务器端口。
 - 正式发版包从不包含这份文件。
 
+## 隔离验收托管（eucli-inst）
+
+`eucli-inst.toml` 与 `eucli-inst-desktop.toml` 把应用放进 eucli-inst 租约：命名端口由租约统一分配，`data`、`temp`、`logs`、`user_data`、`evidence` 全部落在租约隔离目录，进程树由 Windows Job Object 托管并在退出后清零。
+
+| 清单 | 用途 | 验收原子 |
+|---|---|---|
+| `eucli-inst.toml` | 轻量快检档：真实 Go 侧车 + Vite 开发服务器 + 开发期收藏桥接 | [`verify-ui-light`](../.dev-tools/general-verification-tools/verify-ui-light/README.md) |
+| `eucli-inst-desktop.toml` | 完整静默实机档：复制应用包并以隐藏动作启动真实桌面客户端 | [`verify-desktop-silent`](../.dev-tools/general-verification-tools/verify-desktop-silent/README.md) |
+
+清单模板变量由 eucli-inst 渲染，拼错或未声明会直接报错：
+
+- `{{port.<名称>}}`：租约分配的命名端口；
+- `{{dir.root|data|temp|logs|user_data|evidence}}`：租约隔离目录；
+- `{{instance}}`：本次租约实例名；
+- `{{var.backend_exe}}`、`{{var.app_dir}}`：由验收脚本经 `--var` 传入的侧车或应用包路径。
+
+两份清单都声明 `[protect] git_clean = true`：启动前后的受保护目录与 Git 工作区状态必须保持一致，越权改写会以退出码 6 失败，差异写入证据目录。
+
 <!-- edm-dep: launch/launch.example.json @ ac25fc38bc7d -->

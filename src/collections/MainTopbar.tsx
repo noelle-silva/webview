@@ -28,10 +28,20 @@ import {
   Tooltip,
 } from '@mui/material'
 import type { SelectChangeEvent } from '@mui/material/Select'
+import { isTauriRuntime } from '../tauriRuntime'
 import { isInteractiveTarget } from './utils'
 import type { CollectionGroup, FwLaunchInfo, Phase, WorkspaceView } from './types'
 
-const appWindow = getCurrentWindow()
+function getTauriWindowSafe(): ReturnType<typeof getCurrentWindow> | null {
+  if (!isTauriRuntime()) return null
+  try {
+    return getCurrentWindow()
+  } catch {
+    return null
+  }
+}
+
+const appWindow = getTauriWindowSafe()
 
 export function MainTopbar(props: {
   busy: boolean
@@ -59,7 +69,7 @@ export function MainTopbar(props: {
     <Paper
       square
       elevation={0}
-      onPointerDown={event => { if (event.button === 0 && !isInteractiveTarget(event.target)) void appWindow.startDragging() }}
+      onPointerDown={event => { if (event.button === 0 && !isInteractiveTarget(event.target)) void appWindow?.startDragging() }}
       sx={{
         minHeight: 56,
         px: { xs: 1.25, sm: 1.5 },
@@ -145,13 +155,13 @@ function GroupFilterSelect(props: { doc: WorkspaceView; groupId: string; onGroup
 }
 
 function WindowControlsDock(props: { standalone: boolean }) {
-  if (!props.standalone) return null
+  if (!props.standalone || !appWindow) return null
   return (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', flex: '0 0 auto' }}>
       <Stack direction="row" spacing={0.5} data-window-control>
-        <Tooltip title="最小化"><IconButton aria-label="最小化" onClick={() => appWindow.minimize()}><HorizontalRuleRoundedIcon fontSize="small" /></IconButton></Tooltip>
-        <Tooltip title="最大化或还原"><IconButton aria-label="最大化或还原" onClick={() => appWindow.toggleMaximize()}><WindowRoundedIcon fontSize="small" /></IconButton></Tooltip>
-        <Tooltip title="隐藏到托盘"><IconButton aria-label="隐藏到托盘" onClick={() => invoke('hide_to_tray')}><CloseRoundedIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="最小化"><IconButton aria-label="最小化" onClick={() => void appWindow.minimize()}><HorizontalRuleRoundedIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="最大化或还原"><IconButton aria-label="最大化或还原" onClick={() => void appWindow.toggleMaximize()}><WindowRoundedIcon fontSize="small" /></IconButton></Tooltip>
+        <Tooltip title="隐藏到托盘"><IconButton aria-label="隐藏到托盘" onClick={() => void invoke('hide_to_tray')}><CloseRoundedIcon fontSize="small" /></IconButton></Tooltip>
       </Stack>
     </Box>
   )

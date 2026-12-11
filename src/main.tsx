@@ -4,6 +4,7 @@ import { WebviewWindow } from '@tauri-apps/api/webviewWindow'
 import BrowserBarApp from './BrowserBarApp'
 import MainApp from './App'
 import { foldersTheme } from './collections/theme'
+import { isTauriRuntime } from './tauriRuntime'
 import './styles.css'
 import './collections/styles.css'
 
@@ -13,8 +14,8 @@ if (!root) {
   throw new Error('webview app root is missing')
 }
 
-const currentWindow = WebviewWindow.getCurrent()
-const isBrowserBar = currentWindow.label === 'browser_bar'
+const currentWindowLabel = isTauriRuntime() ? WebviewWindow.getCurrent().label : ''
+const isBrowserBar = currentWindowLabel === 'browser_bar'
 
 if (isBrowserBar) {
   document.documentElement.classList.add('browser-bar-shell')
